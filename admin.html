@@ -1,0 +1,420 @@
+<!DOCTYPE html>
+<html lang="en-ZA"><head><meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<title>Ambicioso Admin</title>
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#fff;--alt:#f4f5f2;--ink:#111;--acc:#2d5020;--accl:#3d6b2e;--accd:#1a3314;--mut:#5f645c;--line:#e2e4de;--onacc:#fff;--bad:#c23b3b;color-scheme:light dark}
+@media(prefers-color-scheme:dark){:root{--bg:#0d110c;--alt:#151a14;--ink:#eef0ea;--acc:#5a9a43;--accl:#7dbb64;--accd:#a8d996;--mut:#9aa393;--line:#262d24;--onacc:#0a0f09;--bad:#e46a6a}}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:Inter,system-ui,sans-serif;background:var(--bg);color:var(--ink);-webkit-font-smoothing:antialiased;min-height:100vh}
+.d{font-family:Oswald,Impact,sans-serif;text-transform:uppercase;letter-spacing:.03em;font-weight:600}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+[hidden]{display:none!important}
+.btn{background:var(--acc);color:var(--onacc);border:0;padding:.8rem 1.3rem;font-size:.8rem;font-weight:700;letter-spacing:.14em;text-transform:uppercase;border-radius:2px}
+.btn:hover{background:var(--accl)}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.btn.o{background:transparent;border:2px solid var(--acc);color:var(--ink)}
+.btn.o:hover{background:var(--acc);color:var(--onacc)}
+.btn.sm{padding:.5rem .8rem;font-size:.7rem}
+.btn.danger{background:transparent;border:2px solid var(--bad);color:var(--bad)}
+.btn.danger:hover{background:var(--bad);color:#fff}
+input,select,textarea{width:100%;background:var(--alt);border:1px solid var(--line);border-radius:2px;padding:.8rem 1rem;font-size:.95rem}
+input:focus,select:focus,textarea:focus{outline:0;border-color:var(--acc);box-shadow:0 0 0 1px var(--acc)}
+label.l{display:block;font-size:.75rem;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:var(--mut);margin:0 0 .35rem}
+/* login */
+.login{min-height:100vh;display:grid;place-items:center;padding:1.5rem}
+.lc{width:100%;max-width:420px;border:1px solid var(--line);background:var(--alt);padding:2.2rem}
+.lc h1{font-size:2.6rem;line-height:1;margin-bottom:.4rem;color:var(--accd)}
+.lc p.s{color:var(--mut);font-size:.9rem;margin-bottom:1.5rem}
+.lc .f{margin-bottom:1rem}
+.err{color:var(--bad);font-size:.85rem;min-height:1.3rem;margin:.4rem 0 .8rem}
+.setup{border:1px dashed var(--acc);padding:1rem;margin-bottom:1.3rem;font-size:.85rem;line-height:1.55}
+.setup b{color:var(--accd)}
+/* app */
+.top{position:sticky;top:0;z-index:20;background:#000;color:#fff;display:flex;align-items:center;gap:1rem;padding:.8rem 5vw;padding-top:calc(.8rem + env(safe-area-inset-top,0px));flex-wrap:wrap}
+.top .logo{font-size:1.4rem;color:#a8d996;letter-spacing:.05em}
+.top .logo small{font-size:.7rem;color:#fff;opacity:.6;letter-spacing:.2em;margin-left:.5rem}
+.tabs{display:flex;gap:.3rem;margin-left:1.2rem}
+.tabs button{background:none;border:0;color:#fff;opacity:.65;padding:.55rem .9rem;font-size:.78rem;font-weight:600;letter-spacing:.12em;text-transform:uppercase;border-bottom:2px solid transparent}
+.tabs button[aria-selected=true]{opacity:1;border-color:#a8d996}
+.who{margin-left:auto;display:flex;align-items:center;gap:.8rem;font-size:.8rem;opacity:.85}
+.who .btn{padding:.45rem .8rem;font-size:.68rem}
+.badge{background:#e0a526;color:#201500;font-size:.65rem;font-weight:700;letter-spacing:.12em;padding:3px 8px;border-radius:2px}
+main{padding:2rem 5vw 5rem;max-width:1300px;margin:0 auto}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:1rem;margin-bottom:2rem}
+.st{border:1px solid var(--line);background:var(--alt);padding:1.2rem 1.3rem}
+.st small{display:block;color:var(--mut);font-size:.72rem;letter-spacing:.12em;text-transform:uppercase;font-weight:600;margin-bottom:.4rem}
+.st b{font-family:Oswald,Impact,sans-serif;font-size:2rem;font-weight:600;letter-spacing:.02em}
+.bar{display:flex;gap:.8rem;flex-wrap:wrap;margin-bottom:1rem;align-items:center}
+.bar input[type=search]{flex:1;min-width:200px}
+.bar select{width:auto;min-width:160px}
+.tw{border:1px solid var(--line);overflow-x:auto}
+table{border-collapse:collapse;width:100%;min-width:760px;font-size:.88rem}
+th{text-align:left;font-size:.7rem;letter-spacing:.12em;text-transform:uppercase;color:var(--mut);padding:.8rem 1rem;background:var(--alt);border-bottom:1px solid var(--line);white-space:nowrap}
+td{padding:.9rem 1rem;border-bottom:1px solid var(--line);vertical-align:middle}
+tbody tr{cursor:pointer}
+tbody tr:hover{background:var(--alt)}
+td small{display:block;color:var(--mut);font-size:.78rem}
+.pill{display:inline-block;padding:3px 9px;font-size:.68rem;font-weight:700;letter-spacing:.1em;text-transform:uppercase;border-radius:20px;border:1px solid currentColor;white-space:nowrap}
+.s-new{color:#d19a1a}.s-paid{color:#2f86c9}.s-packed{color:#8a63c9}.s-shipped{color:#c9692f}.s-ready{color:var(--accl)}.s-collected{color:var(--mut)}.s-cancelled{color:var(--bad)}
+.empty{padding:3rem 1rem;text-align:center;color:var(--mut)}
+/* drawer */
+.ov{position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:40;opacity:0;pointer-events:none;transition:opacity .25s}
+.ov.on{opacity:1;pointer-events:auto}
+.dr{position:fixed;top:0;right:0;bottom:0;width:520px;max-width:100%;background:var(--bg);z-index:50;transform:translateX(100%);transition:transform .3s;overflow-y:auto;border-left:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom,0px)}
+.dr.on{transform:none}
+.dh{display:flex;justify-content:space-between;align-items:flex-start;gap:1rem;padding:1.4rem 1.5rem;border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--bg);z-index:2}
+.dh h2{font-size:1.8rem;line-height:1;color:var(--accd)}
+.dh button.x{background:none;border:0;font-size:1.8rem;line-height:1;padding:0 .3rem}
+.db{padding:1.5rem}
+.db h3{font-size:.75rem;letter-spacing:.14em;text-transform:uppercase;color:var(--mut);font-weight:700;margin:1.6rem 0 .6rem}
+.db h3:first-child{margin-top:0}
+.kv{display:grid;grid-template-columns:110px 1fr;gap:.35rem 1rem;font-size:.9rem}
+.kv span:nth-child(odd){color:var(--mut)}
+.kv a{color:var(--accl);font-weight:600}
+.it{display:flex;justify-content:space-between;gap:1rem;padding:.6rem 0;border-bottom:1px solid var(--line);font-size:.9rem}
+.it small{display:block;color:var(--mut)}
+.tot{display:flex;justify-content:space-between;font-size:.9rem;padding:.3rem 0}
+.tot.t{font-family:Oswald,Impact,sans-serif;font-size:1.5rem;margin-top:.5rem;letter-spacing:.02em}
+.steps{display:flex;flex-wrap:wrap;gap:.5rem}
+.steps button{background:var(--alt);border:1px solid var(--line);padding:.5rem .8rem;font-size:.72rem;font-weight:700;letter-spacing:.1em;text-transform:uppercase;border-radius:2px}
+.steps button[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:var(--onacc)}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:.8rem}
+.dis{display:grid;grid-template-columns:1fr 130px 1.4fr auto;gap:.8rem;align-items:end;margin-bottom:1.4rem}
+.dtoggle{display:flex;align-items:center;gap:.5rem;font-size:.85rem}
+.dtoggle input{width:auto}
+.ts{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--accd);color:var(--bg);padding:.8rem 1.3rem;font-size:.85rem;font-weight:600;z-index:100;max-width:90vw;display:none}
+@media(max-width:700px){.dis{grid-template-columns:1fr 1fr}.tabs{margin-left:0;order:3;width:100%}.who{margin-left:auto}.row2{grid-template-columns:1fr}.hide-m{display:none}}
+</style></head>
+<body>
+
+<!-- LOGIN -->
+<section class="login" id="login" hidden>
+  <form class="lc" id="lf" autocomplete="on">
+    <h1 class="d">Ambicioso<br>Admin</h1>
+    <p class="s">Sign in to manage orders and discount codes.</p>
+    <div class="setup" id="setupNote" hidden>
+      <b>Firebase isn’t connected yet.</b> Fill in <code>firebase-config.js</code> with your project settings. Until then you can look around with sample data.
+      <div style="margin-top:.8rem"><button type="button" class="btn o sm" id="demoBtn">Preview with sample data</button></div>
+    </div>
+    <div class="f"><label class="l" for="em">Email</label><input id="em" type="email" autocomplete="username" required></div>
+    <div class="f"><label class="l" for="pw">Password</label><input id="pw" type="password" autocomplete="current-password" required></div>
+    <div class="err" id="lerr" role="alert"></div>
+    <button class="btn" style="width:100%" id="lb">Sign in</button>
+  </form>
+</section>
+
+<!-- APP -->
+<div id="app" hidden>
+  <header class="top">
+    <span class="logo d">AMBICIOSO.<small>ADMIN</small></span>
+    <nav class="tabs" role="tablist">
+      <button role="tab" id="tab-orders" aria-selected="true" data-tab="orders">Orders</button>
+      <button role="tab" id="tab-prod" aria-selected="false" data-tab="prod">Products</button>
+      <button role="tab" id="tab-disc" aria-selected="false" data-tab="disc">Discounts</button>
+    </nav>
+    <div class="who"><a href="index.html" style="color:#fff;opacity:.85;font-size:.8rem;text-decoration:underline">← Back to shop</a><span class="badge" id="demoBadge" hidden>SAMPLE DATA</span><span id="whoEm"></span><button class="btn o sm" id="out" style="color:#fff;border-color:#fff">Sign out</button></div>
+  </header>
+
+  <main>
+    <section id="p-orders">
+      <div class="stats" id="stats"></div>
+      <div class="bar">
+        <input type="search" id="q" placeholder="Search order number, name, phone, email or pickup store" aria-label="Search orders">
+        <select id="sf" aria-label="Filter by status"></select>
+        <button class="btn o" id="csv">Export CSV</button>
+      </div>
+      <div class="tw"><table>
+        <thead><tr><th>Order</th><th>Date</th><th>Customer</th><th class="hide-m">Pickup point</th><th>Total</th><th>Status</th></tr></thead>
+        <tbody id="tb"></tbody>
+      </table><div class="empty" id="emp" hidden>No orders match.</div></div>
+    </section>
+
+    <section id="p-prod" hidden>
+      <h2 class="d" style="font-size:2.2rem;margin-bottom:.3rem;color:var(--accd)">Products</h2>
+      <p style="color:var(--mut);font-size:.9rem;margin-bottom:1.4rem">What is selling, worked out from your orders (cancelled orders are left out).</p>
+      <div class="tw"><table style="min-width:600px">
+        <thead><tr><th>Product</th><th>Units sold</th><th>Sales</th><th>Sizes sold</th><th>Last ordered</th></tr></thead>
+        <tbody id="ptb"></tbody>
+      </table><div class="empty" id="pemp" hidden>No sales yet.</div></div>
+    </section>
+
+    <section id="p-disc" hidden>
+      <h2 class="d" style="font-size:2.2rem;margin-bottom:.3rem;color:var(--accd)">Discount codes</h2>
+      <p style="color:var(--mut);font-size:.9rem;margin-bottom:1.4rem">Percentage off the subtotal. The code is the document ID in the <code>discounts</code> collection (uppercase).</p>
+      <form class="dis" id="df">
+        <div><label class="l" for="dcode">Code</label><input id="dcode" required maxlength="24" pattern="[A-Za-z0-9_\-]+" placeholder="WELCOME10" style="text-transform:uppercase"></div>
+        <div><label class="l" for="dpct">% off</label><input id="dpct" type="number" min="1" max="100" step="1" required placeholder="10"></div>
+        <div><label class="l" for="dnote">Note (optional)</label><input id="dnote" maxlength="80" placeholder="Launch week"></div>
+        <button class="btn">Add code</button>
+      </form>
+      <div class="tw"><table style="min-width:560px">
+        <thead><tr><th>Code</th><th>Discount</th><th>Note</th><th>Active</th><th></th></tr></thead>
+        <tbody id="dtb"></tbody>
+      </table><div class="empty" id="demp" hidden>No codes yet.</div></div>
+    </section>
+  </main>
+</div>
+
+<!-- ORDER DRAWER -->
+<div class="ov" id="ov"></div>
+<aside class="dr" id="dr" aria-label="Order details" aria-hidden="true">
+  <div class="dh"><div><h2 class="d" id="dno"></h2><div style="margin-top:.5rem" id="dst"></div></div><button class="x" id="dx" aria-label="Close">×</button></div>
+  <div class="db" id="dbody"></div>
+</aside>
+<div class="ts" id="ts" role="status"></div>
+
+<script src="firebase-config.js"></script>
+<script type="module">
+/* ============================================================
+   1. FIREBASE CONFIG lives in firebase-config.js (shared with the shop)
+   ============================================================ */
+const firebaseConfig = window.FIREBASE_CONFIG || {apiKey: "YOUR_API_KEY"};   // set in firebase-config.js
+const CONFIGURED = !/^YOUR_/.test(firebaseConfig.apiKey);
+const FB = 'https://www.gstatic.com/firebasejs/10.12.2/';
+
+/* ---------- helpers ---------- */
+const $ = id => document.getElementById(id);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const R = n => 'R' + (Math.round((+n || 0) * 100) / 100).toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2});
+const STATUS = [['new','New'],['paid','Paid'],['packed','Packed'],['shipped','Shipped'],['ready','Ready to collect'],['collected','Collected'],['cancelled','Cancelled']];
+const SL = Object.fromEntries(STATUS);
+const pill = s => `<span class="pill s-${esc(SL[s] ? s : 'new')}">${esc(SL[s] || s || 'New')}</span>`;
+const toDate = v => !v ? null : v.toDate ? v.toDate() : new Date(v);
+const fmtDate = v => { const d = toDate(v); return d ? d.toLocaleString('en-ZA', {day:'2-digit', month:'short', hour:'2-digit', minute:'2-digit'}) : '—'; };
+const sameDay = (a, b) => a && b && a.toDateString() === b.toDateString();
+let tt; const toast = m => { const t = $('ts'); t.textContent = m; t.style.display = 'block'; clearTimeout(tt); tt = setTimeout(() => t.style.display = 'none', 2600); };
+const waNum = p => { p = String(p || '').replace(/[^\d+]/g, '').replace(/^\+/, ''); return p.startsWith('0') ? '27' + p.slice(1) : p; };
+const safeNum = p => /^[\d+ ]+$/.test(p || '') ? p : '';
+
+/* ---------- data layer (Firebase or sample data) ---------- */
+let api, demo = false;
+
+function sampleOrders() {
+  const now = Date.now(), h = 3600e3;
+  const mk = (n, ago, st, name, phone, store, town, prov, items, ship, code, pct) => {
+    const sub = items.reduce((a, i) => a + i.price * i.qty, 0), dv = pct ? Math.round(sub * pct) / 100 : 0;
+    return {id: 'demo' + n, orderNo: 'AMB-' + n, createdAt: new Date(now - ago * h), status: st, notes: '', tracking: '',
+      customer: {name, email: name.split(' ')[0].toLowerCase() + '@example.com', phone, altPhone: ''},
+      delivery: {method: ship == 109 ? 'exp' : 'std', fee: ship, store, town, province: prov},
+      items, subtotal: sub, discount: code ? {code, amount: dv} : null, total: sub - dv + ship};
+  };
+  return [
+    mk(48213, 1, 'new', 'Thando Mokoena', '082 123 4567', 'PEP Mall of Africa, Midrand', 'Midrand', 'Gauteng', [{name: 'Grey Dream Tee', colour: 'Grey', size: 'M', qty: 1, price: 350}], 60),
+    mk(48190, 6, 'paid', 'Lerato Dlamini', '071 555 0199', 'PEP Cavendish, Claremont', 'Cape Town', 'Western Cape', [{name: 'Off The Record Tee', colour: 'White', size: 'S', qty: 2, price: 450}], 109, 'WELCOME10', 10),
+    mk(48122, 30, 'packed', 'Sipho Nkosi', '060 234 8890', 'PEP Pavilion, Durban', 'Durban', 'KwaZulu-Natal', [{name: 'Grey Dream Tee', colour: 'Grey', size: 'L', qty: 1, price: 350}, {name: 'Off The Record Tee', colour: 'White', size: 'L', qty: 1, price: 450}], 60),
+    mk(48077, 55, 'shipped', 'Naledi Khumalo', '083 998 1122', 'PEP Rosebank Mall', 'Johannesburg', 'Gauteng', [{name: 'Grey Dream Tee', colour: 'Grey', size: 'XL', qty: 1, price: 350}], 60),
+    mk(47990, 120, 'collected', 'Bongani Zulu', '079 400 3321', 'PEP Menlyn, Pretoria', 'Pretoria', 'Gauteng', [{name: 'Off The Record Tee', colour: 'White', size: 'M', qty: 1, price: 450}], 109),
+    mk(47951, 150, 'cancelled', 'Amahle Sithole', '072 811 6600', 'PEP Greenacres, Gqeberha', 'Gqeberha', 'Eastern Cape', [{name: 'Grey Dream Tee', colour: 'Grey', size: 'S', qty: 1, price: 350}], 60)
+  ];
+}
+
+async function initData() {
+  if (demo) {
+    let orders = sampleOrders(), codes = [{id: 'WELCOME10', percent: 10, note: 'Launch week', active: true}], oc = [], dc = [];
+    const em = (l, v) => l.forEach(f => f(v));
+    api = {
+      user: () => ({email: 'demo@ambicioso.co.za'}),
+      onOrders: cb => { oc.push(cb); cb(orders); return () => {}; },
+      updateOrder: async (id, patch) => { orders = orders.map(o => o.id == id ? {...o, ...patch} : o); em(oc, orders); },
+      onCodes: cb => { dc.push(cb); cb(codes); return () => {}; },
+      saveCode: async c => { codes = [...codes.filter(x => x.id != c.id), c]; em(dc, codes); },
+      delCode: async id => { codes = codes.filter(x => x.id != id); em(dc, codes); },
+      signOut: async () => location.reload()
+    };
+    return;
+  }
+  const [{initializeApp}, A, S] = await Promise.all([import(FB + 'firebase-app.js'), import(FB + 'firebase-auth.js'), import(FB + 'firebase-firestore.js')]);
+  const app = initializeApp(firebaseConfig), auth = A.getAuth(app), db = S.getFirestore(app);
+  api = {
+    auth, A, S,
+    user: () => auth.currentUser,
+    isAdmin: async u => (await S.getDoc(S.doc(db, 'admins', u.uid))).exists(),
+    signIn: (e, p) => A.signInWithEmailAndPassword(auth, e, p),
+    onAuth: cb => A.onAuthStateChanged(auth, cb),
+    onOrders: (cb, err) => S.onSnapshot(S.query(S.collection(db, 'orders'), S.orderBy('createdAt', 'desc')), s => cb(s.docs.map(d => ({id: d.id, ...d.data()}))), err),
+    updateOrder: (id, patch) => S.updateDoc(S.doc(db, 'orders', id), {...patch, updatedAt: S.serverTimestamp()}),
+    onCodes: (cb, err) => S.onSnapshot(S.collection(db, 'discounts'), s => cb(s.docs.map(d => ({id: d.id, ...d.data()}))), err),
+    saveCode: c => S.setDoc(S.doc(db, 'discounts', c.id), {percent: c.percent, note: c.note || '', active: c.active !== false}),
+    delCode: id => S.deleteDoc(S.doc(db, 'discounts', id)),
+    signOut: () => A.signOut(auth)
+  };
+}
+
+/* ---------- state + rendering ---------- */
+let orders = [], codes = [], openId = null, unsubs = [];
+
+function renderStats() {
+  const live = orders.filter(o => o.status !== 'cancelled'), today = new Date();
+  const rev = list => list.reduce((a, o) => a + (+o.total || 0), 0);
+  const cards = [
+    ['New orders', orders.filter(o => !o.status || o.status === 'new').length],
+    ['To pack', orders.filter(o => o.status === 'paid').length],
+    ['Today’s sales', R(rev(live.filter(o => sameDay(toDate(o.createdAt), today))))],
+    ['All-time sales', R(rev(live))]
+  ];
+  $('stats').innerHTML = cards.map(c => `<div class="st"><small>${esc(c[0])}</small><b>${esc(c[1])}</b></div>`).join('');
+}
+
+function filtered() {
+  const q = $('q').value.trim().toLowerCase(), f = $('sf').value;
+  return orders.filter(o => {
+    if (f && (o.status || 'new') !== f) return false;
+    if (!q) return true;
+    const c = o.customer || {}, d = o.delivery || {};
+    return [o.orderNo, c.name, c.phone, c.email, d.store, d.town].join(' ').toLowerCase().includes(q);
+  });
+}
+
+function renderProducts() {
+  const m = {};
+  orders.filter(o => o.status !== 'cancelled').forEach(o => (o.items || []).forEach(i => {
+    const k = (i.name || 'Unknown') + (i.colour ? ' (' + i.colour + ')' : ''), r = m[k] || (m[k] = {n: k, u: 0, rev: 0, sz: {}, last: null});
+    const q = +i.qty || 0; r.u += q; r.rev += q * (+i.price || 0); if (i.size) r.sz[i.size] = (r.sz[i.size] || 0) + q;
+    const d = toDate(o.createdAt); if (d && (!r.last || d > r.last)) r.last = d;
+  }));
+  const l = Object.values(m).sort((a, b) => b.u - a.u);
+  $('ptb').innerHTML = l.map(r => `<tr style="cursor:default"><td><b>${esc(r.n)}</b></td><td>${esc(r.u)}</td><td><b>${esc(R(r.rev))}</b></td><td>${esc(Object.entries(r.sz).map(e => e[0] + '×' + e[1]).join('  '))}</td><td>${esc(fmtDate(r.last))}</td></tr>`).join('');
+  $('pemp').hidden = l.length > 0;
+}
+
+function renderOrders() {
+  renderStats(); renderProducts();
+  const l = filtered();
+  $('tb').innerHTML = l.map(o => {
+    const c = o.customer || {}, d = o.delivery || {};
+    return `<tr data-id="${esc(o.id)}" tabindex="0"><td><b>${esc(o.orderNo || o.id.slice(0, 8))}</b></td><td>${esc(fmtDate(o.createdAt))}</td>` +
+      `<td>${esc(c.name || '—')}<small>${esc(c.phone || '')}</small></td><td class="hide-m">${esc(d.store || '—')}<small>${esc([d.town, d.province].filter(Boolean).join(', '))}</small></td>` +
+      `<td><b>${esc(R(o.total))}</b></td><td>${pill(o.status || 'new')}</td></tr>`;
+  }).join('');
+  $('emp').hidden = l.length > 0;
+  if (openId) { const o = orders.find(x => x.id === openId); if (o) fillDrawer(o, false); }
+}
+
+function fillDrawer(o, resetForm = true) {
+  const c = o.customer || {}, d = o.delivery || {}, st = o.status || 'new', wa = waNum(c.phone);
+  $('dno').textContent = o.orderNo || o.id;
+  $('dst').innerHTML = pill(st);
+  const items = (o.items || []).map(i => `<div class="it"><div>${esc(i.name)}<small>${esc([i.colour, i.size].filter(Boolean).join(' / '))} × ${esc(i.qty)}</small></div><b>${esc(R((+i.price || 0) * (+i.qty || 0)))}</b></div>`).join('');
+  const keepNotes = !resetForm && $('nt') ? $('nt').value : (o.notes || '');
+  const keepTrk = !resetForm && $('tk') ? $('tk').value : (o.tracking || '');
+  $('dbody').innerHTML =
+    `<h3>Status</h3><div class="steps" id="steps">${STATUS.map(s => `<button type="button" data-s="${s[0]}" aria-pressed="${s[0] === st}">${esc(s[1])}</button>`).join('')}</div>` +
+    `<h3>Customer</h3><div class="kv"><span>Name</span><span>${esc(c.name || '—')}</span><span>Mobile</span><span>${esc(c.phone || '—')}</span>` +
+    (c.altPhone ? `<span>Alt number</span><span>${esc(c.altPhone)}</span>` : '') +
+    `<span>Email</span><span>${c.email ? `<a href="mailto:${esc(c.email)}">${esc(c.email)}</a>` : '—'}</span><span>Placed</span><span>${esc(fmtDate(o.createdAt))}</span></div>` +
+    (wa ? `<div style="margin-top:.9rem"><a class="btn o sm" style="text-decoration:none;display:inline-block" target="_blank" rel="noopener" href="https://wa.me/${esc(wa)}?text=${encodeURIComponent('Hi ' + (c.name || '').split(' ')[0] + ', this is Ambicioso about your order ' + (o.orderNo || '') + '.')}">Message on WhatsApp</a></div>` : '') +
+    `<h3>Pickup point</h3><div class="kv"><span>Courier</span><span>PAXI ${d.method === 'exp' ? 'Express' : 'Standard'}</span><span>Store</span><span>${esc(d.store || '—')}</span><span>Town</span><span>${esc([d.town, d.province].filter(Boolean).join(', ') || '—')}</span></div>` +
+    `<h3>Items</h3>${items || '<div class="empty" style="padding:1rem">No items recorded.</div>'}` +
+    `<div style="margin-top:.8rem"><div class="tot"><span>Subtotal</span><span>${esc(R(o.subtotal))}</span></div>` +
+    (o.discount && o.discount.amount ? `<div class="tot"><span>Discount (${esc(o.discount.code)})</span><span>−${esc(R(o.discount.amount))}</span></div>` : '') +
+    `<div class="tot"><span>Shipping</span><span>${esc(R(d.fee))}</span></div><div class="tot t"><span>Total</span><span>${esc(R(o.total))}</span></div></div>` +
+    `<h3>Fulfilment</h3><div class="row2"><div><label class="l" for="tk">PAXI tracking / ref</label><input id="tk" maxlength="60"></div><div></div></div>` +
+    `<div style="margin-top:.8rem"><label class="l" for="nt">Internal notes</label><textarea id="nt" rows="3" maxlength="500"></textarea></div>` +
+    `<div style="margin-top:1rem"><button class="btn" id="svn">Save notes</button></div>`;
+  $('nt').value = keepNotes; $('tk').value = keepTrk;
+}
+
+function openDrawer(id) {
+  const o = orders.find(x => x.id === id); if (!o) return;
+  openId = id; fillDrawer(o);
+  $('dr').classList.add('on'); $('ov').classList.add('on'); $('dr').setAttribute('aria-hidden', 'false');
+}
+function closeDrawer() { openId = null; $('dr').classList.remove('on'); $('ov').classList.remove('on'); $('dr').setAttribute('aria-hidden', 'true'); }
+
+function renderCodes() {
+  const l = [...codes].sort((a, b) => a.id.localeCompare(b.id));
+  $('dtb').innerHTML = l.map(c => `<tr style="cursor:default"><td><b>${esc(c.id)}</b></td><td>${esc(c.percent)}% off</td><td>${esc(c.note || '')}</td>` +
+    `<td><label class="dtoggle"><input type="checkbox" data-act="${esc(c.id)}" ${c.active !== false ? 'checked' : ''}> ${c.active !== false ? 'On' : 'Off'}</label></td>` +
+    `<td style="text-align:right"><button class="btn danger sm" data-del="${esc(c.id)}">Delete</button></td></tr>`).join('');
+  $('demp').hidden = l.length > 0;
+}
+
+/* ---------- events ---------- */
+function bindApp() {
+  $('sf').innerHTML = '<option value="">All statuses</option>' + STATUS.map(s => `<option value="${s[0]}">${esc(s[1])}</option>`).join('');
+  $('q').addEventListener('input', renderOrders); $('sf').addEventListener('change', renderOrders);
+  $('tb').addEventListener('click', e => { const r = e.target.closest('tr[data-id]'); if (r) openDrawer(r.dataset.id); });
+  $('tb').addEventListener('keydown', e => { if (e.key === 'Enter') { const r = e.target.closest('tr[data-id]'); if (r) openDrawer(r.dataset.id); } });
+  $('ov').addEventListener('click', closeDrawer); $('dx').addEventListener('click', closeDrawer);
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') closeDrawer(); });
+  $('dbody').addEventListener('click', async e => {
+    const b = e.target.closest('button'); if (!b || !openId) return;
+    try {
+      if (b.dataset.s) { await api.updateOrder(openId, {status: b.dataset.s}); toast('Status: ' + SL[b.dataset.s]); }
+      if (b.id === 'svn') { await api.updateOrder(openId, {notes: $('nt').value.trim(), tracking: $('tk').value.trim()}); toast('Saved'); }
+    } catch (err) { toast('Could not save: ' + (err.code || err.message)); }
+  });
+  document.querySelectorAll('.tabs button').forEach(b => b.addEventListener('click', () => {
+    document.querySelectorAll('.tabs button').forEach(x => x.setAttribute('aria-selected', x === b));
+    $('p-orders').hidden = b.dataset.tab !== 'orders'; $('p-prod').hidden = b.dataset.tab !== 'prod'; $('p-disc').hidden = b.dataset.tab !== 'disc';
+  }));
+  $('df').addEventListener('submit', async e => {
+    e.preventDefault();
+    const id = $('dcode').value.trim().toUpperCase(), pct = Math.round(+$('dpct').value);
+    if (!/^[A-Z0-9_-]{2,24}$/.test(id) || !(pct >= 1 && pct <= 100)) return toast('Check the code and percentage');
+    try { await api.saveCode({id, percent: pct, note: $('dnote').value.trim(), active: true}); $('df').reset(); toast('Code added'); }
+    catch (err) { toast('Could not save: ' + (err.code || err.message)); }
+  });
+  $('dtb').addEventListener('change', async e => {
+    const id = e.target.dataset.act; if (!id) return;
+    const c = codes.find(x => x.id === id);
+    try { await api.saveCode({...c, active: e.target.checked}); } catch (err) { toast('Could not save: ' + (err.code || err.message)); }
+  });
+  $('dtb').addEventListener('click', async e => {
+    const id = e.target.dataset.del; if (!id) return;
+    if (!confirm('Delete code ' + id + '?')) return;
+    try { await api.delCode(id); toast('Code deleted'); } catch (err) { toast('Could not delete: ' + (err.code || err.message)); }
+  });
+  $('csv').addEventListener('click', () => {
+    const cell = v => { v = String(v == null ? '' : v); if (/^[=+\-@\t\r]/.test(v)) v = "'" + v; return '"' + v.replace(/"/g, '""') + '"'; };
+    const rows = [['Order', 'Date', 'Status', 'Name', 'Mobile', 'Email', 'Store', 'Town', 'Province', 'Courier', 'Items', 'Subtotal', 'Discount', 'Shipping', 'Total', 'Tracking', 'Notes']];
+    filtered().forEach(o => { const c = o.customer || {}, d = o.delivery || {};
+      rows.push([o.orderNo, (toDate(o.createdAt) || '').toString(), SL[o.status || 'new'], c.name, c.phone, c.email, d.store, d.town, d.province, 'PAXI ' + (d.method === 'exp' ? 'Express' : 'Standard'),
+        (o.items || []).map(i => `${i.name} (${i.size}) x${i.qty}`).join('; '), o.subtotal, o.discount ? o.discount.amount : 0, d.fee, o.total, o.tracking, o.notes]); });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob(['\ufeff' + rows.map(r => r.map(cell).join(',')).join('\n')], {type: 'text/csv'}));
+    a.download = 'ambicioso-orders-' + new Date().toISOString().slice(0, 10) + '.csv'; a.click(); URL.revokeObjectURL(a.href);
+  });
+  $('out').addEventListener('click', () => { unsubs.forEach(u => u && u()); api.signOut(); });
+}
+
+function startApp() {
+  $('login').hidden = true; $('app').hidden = false; $('demoBadge').hidden = !demo;
+  $('whoEm').textContent = api.user().email || '';
+  const err = e => toast('Can’t read data: ' + (e.code || e.message));
+  unsubs.push(api.onOrders(l => { orders = l; renderOrders(); }, err));
+  unsubs.push(api.onCodes(l => { codes = l; renderCodes(); }, err));
+}
+
+/* ---------- boot ---------- */
+bindApp();
+if (!CONFIGURED) $('setupNote').hidden = false;
+$('login').hidden = false;
+$('demoBtn').addEventListener('click', async () => { demo = true; await initData(); startApp(); });
+
+if (CONFIGURED) {
+  initData().then(() => {
+    api.onAuth(async u => {
+      if (!u) { $('app').hidden = true; $('login').hidden = false; return; }
+      let ok = false;
+      try { ok = await api.isAdmin(u); } catch (e) {}
+      if (!ok) { $('lerr').textContent = 'This account isn’t authorised for admin access.'; await api.signOut(); return; }
+      startApp();
+    });
+  }).catch(e => { $('lerr').textContent = 'Could not load Firebase: ' + e.message; });
+  $('lf').addEventListener('submit', async e => {
+    e.preventDefault(); $('lerr').textContent = ''; $('lb').disabled = true;
+    try { await api.signIn($('em').value.trim(), $('pw').value); }
+    catch (err) { $('lerr').textContent = /invalid|wrong|user-not-found|credential/.test(err.code || '') ? 'Wrong email or password.' : 'Sign-in failed: ' + (err.code || err.message); }
+    $('lb').disabled = false;
+  });
+} else {
+  $('lf').addEventListener('submit', e => { e.preventDefault(); $('lerr').textContent = 'Add your Firebase config first, or preview with sample data.'; });
+}
+</script>
+</body></html>
