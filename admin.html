@@ -177,6 +177,11 @@ const firebaseConfig = window.FIREBASE_CONFIG || {apiKey: "YOUR_API_KEY"};   // 
 const CONFIGURED = !/^YOUR_/.test(firebaseConfig.apiKey);
 const FB = 'https://www.gstatic.com/firebasejs/10.12.2/';
 
+/* ---------- trusted catalogue (keep in step with the P list in index.html) ---------- */
+const PRICES = {gd: 350, pk: 350, bl: 350};          // product id -> price in rand
+const FEES = {std: 60, exp: 109};                     // PAXI Standard / Express
+const BUILTIN = {VOLUME01: 10};                       // codes built into index.html (percent)
+
 /* ---------- helpers ---------- */
 const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -204,18 +209,18 @@ function sampleOrders() {
       items, subtotal: sub, discount: code ? {code, amount: dv} : null, total: sub - dv + ship};
   };
   return [
-    mk(48213, 1, 'new', 'Thando Mokoena', '082 123 4567', 'PEP Mall of Africa, Midrand', 'Midrand', 'Gauteng', [{name: 'Grey Dream Tee', colour: 'Grey', size: 'M', qty: 1, price: 350}], 60),
-    mk(48190, 6, 'paid', 'Lerato Dlamini', '071 555 0199', 'PEP Cavendish, Claremont', 'Cape Town', 'Western Cape', [{name: 'Off The Record Tee', colour: 'White', size: 'S', qty: 2, price: 450}], 109, 'WELCOME10', 10),
-    mk(48122, 30, 'packed', 'Sipho Nkosi', '060 234 8890', 'PEP Pavilion, Durban', 'Durban', 'KwaZulu-Natal', [{name: 'Grey Dream Tee', colour: 'Grey', size: 'L', qty: 1, price: 350}, {name: 'Off The Record Tee', colour: 'White', size: 'L', qty: 1, price: 450}], 60),
-    mk(48077, 55, 'shipped', 'Naledi Khumalo', '083 998 1122', 'PEP Rosebank Mall', 'Johannesburg', 'Gauteng', [{name: 'Grey Dream Tee', colour: 'Grey', size: 'XL', qty: 1, price: 350}], 60),
-    mk(47990, 120, 'collected', 'Bongani Zulu', '079 400 3321', 'PEP Menlyn, Pretoria', 'Pretoria', 'Gauteng', [{name: 'Off The Record Tee', colour: 'White', size: 'M', qty: 1, price: 450}], 109),
-    mk(47951, 150, 'cancelled', 'Amahle Sithole', '072 811 6600', 'PEP Greenacres, Gqeberha', 'Gqeberha', 'Eastern Cape', [{name: 'Grey Dream Tee', colour: 'Grey', size: 'S', qty: 1, price: 350}], 60)
+    mk(48213, 1, 'new', 'Thando Mokoena', '082 123 4567', 'PEP Mall of Africa, Midrand', 'Midrand', 'Gauteng', [{id: 'gd', name: 'Grey Dream Tee', colour: 'Grey', size: 'M', qty: 1, price: 350}], 60),
+    mk(48190, 6, 'paid', 'Lerato Dlamini', '071 555 0199', 'PEP Cavendish, Claremont', 'Cape Town', 'Western Cape', [{id: 'pk', name: 'Pink Ambitious Tee', colour: 'Pink', size: 'S', qty: 2, price: 350}], 109, 'VOLUME01', 10),
+    mk(48122, 30, 'packed', 'Sipho Nkosi', '060 234 8890', 'PEP Pavilion, Durban', 'Durban', 'KwaZulu-Natal', [{id: 'gd', name: 'Grey Dream Tee', colour: 'Grey', size: 'L', qty: 1, price: 350}, {id: 'bl', name: 'Black Ambitious Tee', colour: 'Black', size: 'L', qty: 1, price: 350}], 60),
+    mk(48077, 55, 'shipped', 'Naledi Khumalo', '083 998 1122', 'PEP Rosebank Mall', 'Johannesburg', 'Gauteng', [{id: 'bl', name: 'Black Ambitious Tee', colour: 'Black', size: 'XL', qty: 1, price: 1}], 60),
+    mk(47990, 120, 'collected', 'Bongani Zulu', '079 400 3321', 'PEP Menlyn, Pretoria', 'Pretoria', 'Gauteng', [{id: 'pk', name: 'Pink Ambitious Tee', colour: 'Pink', size: 'M', qty: 1, price: 350}], 109),
+    mk(47951, 150, 'cancelled', 'Amahle Sithole', '072 811 6600', 'PEP Greenacres, Gqeberha', 'Gqeberha', 'Eastern Cape', [{id: 'gd', name: 'Grey Dream Tee', colour: 'Grey', size: 'S', qty: 1, price: 350}], 60)
   ];
 }
 
 async function initData() {
   if (demo) {
-    let orders = sampleOrders(), codes = [{id: 'WELCOME10', percent: 10, note: 'Launch week', active: true}], oc = [], dc = [];
+    let orders = sampleOrders(), codes = [{id: 'VOLUME01', percent: 10, note: 'Volume 01 launch', active: true}], oc = [], dc = [];
     const em = (l, v) => l.forEach(f => f(v));
     api = {
       user: () => ({email: 'demo@ambicioso.co.za'}),
@@ -247,6 +252,30 @@ async function initData() {
 
 /* ---------- state + rendering ---------- */
 let orders = [], codes = [], openId = null, unsubs = [];
+
+/* Re-works the order from the trusted catalogue and lists anything that doesn't add up (browser prices can be tampered with). */
+function check(o) {
+  const bad = [], near = (x, y) => Math.abs((+x || 0) - (+y || 0)) < 0.011;
+  let sub = 0;
+  (o.items || []).forEach(i => {
+    const real = PRICES[i.id];
+    if (real == null) bad.push('Unknown product “' + (i.name || i.id) + '”');
+    else { if (!near(i.price, real)) bad.push((i.name || i.id) + ' price is ' + R(i.price) + ', should be ' + R(real)); sub += real * (+i.qty || 0); }
+  });
+  if (!near(o.subtotal, sub)) bad.push('Subtotal is ' + R(o.subtotal) + ', should be ' + R(sub));
+  let disc = 0;
+  if (o.discount && o.discount.code) {
+    const c = codes.find(x => x.id === o.discount.code), pct = c ? (c.active !== false ? c.percent : 0) : BUILTIN[o.discount.code];
+    if (!pct) bad.push('Discount code “' + o.discount.code + '” is unknown or switched off');
+    else disc = Math.round(sub * pct) / 100;
+    if (pct && !near(o.discount.amount, disc)) bad.push('Discount is ' + R(o.discount.amount) + ', should be ' + R(disc));
+  }
+  const d = o.delivery || {}, fee = FEES[d.method];
+  if (fee == null || !near(d.fee, fee)) bad.push('Shipping is ' + R(d.fee) + ', should be ' + R(fee));
+  const want = sub - disc + (fee || 0);
+  if (!near(o.total, want)) bad.push('Total is ' + R(o.total) + ', should be ' + R(want));
+  return bad;
+}
 
 function renderStats() {
   const live = orders.filter(o => o.status !== 'cancelled'), today = new Date();
@@ -289,7 +318,7 @@ function renderOrders() {
     const c = o.customer || {}, d = o.delivery || {};
     return `<tr data-id="${esc(o.id)}" tabindex="0"><td><b>${esc(o.orderNo || o.id.slice(0, 8))}</b></td><td>${esc(fmtDate(o.createdAt))}</td>` +
       `<td>${esc(c.name || '—')}<small>${esc(c.phone || '')}</small></td><td class="hide-m">${esc(d.store || '—')}<small>${esc([d.town, d.province].filter(Boolean).join(', '))}</small></td>` +
-      `<td><b>${esc(R(o.total))}</b></td><td>${pill(o.status || 'new')}</td></tr>`;
+      `<td><b>${esc(R(o.total))}</b></td><td>${pill(o.status || 'new')}${check(o).length ? ' <span class="pill s-cancelled" title="Prices don’t match the catalogue">⚠ Check</span>' : ''}</td></tr>`;
   }).join('');
   $('emp').hidden = l.length > 0;
   if (openId) { const o = orders.find(x => x.id === openId); if (o) fillDrawer(o, false); }
@@ -304,6 +333,7 @@ function fillDrawer(o, resetForm = true) {
   const keepTrk = !resetForm && $('tk') ? $('tk').value : (o.tracking || '');
   $('dbody').innerHTML =
     `<h3>Status</h3><div class="steps" id="steps">${STATUS.map(s => `<button type="button" data-s="${s[0]}" aria-pressed="${s[0] === st}">${esc(s[1])}</button>`).join('')}</div>` +
+    (() => { const b = check(o); return b.length ? `<div style="margin-top:1.2rem;border:1px solid var(--bad);padding:.9rem 1rem;font-size:.85rem;line-height:1.55"><b style="color:var(--bad)">⚠ Prices don’t add up. Don’t ship until you’ve checked.</b><ul style="margin:.4rem 0 0 1.1rem">${b.map(x => '<li>' + esc(x) + '</li>').join('')}</ul></div>` : `<div style="margin-top:1.2rem;font-size:.85rem;color:var(--accl)">✓ Prices match the catalogue</div>`; })() +
     `<h3>Customer</h3><div class="kv"><span>Name</span><span>${esc(c.name || '—')}</span><span>Mobile</span><span>${esc(c.phone || '—')}</span>` +
     (c.altPhone ? `<span>Alt number</span><span>${esc(c.altPhone)}</span>` : '') +
     `<span>Email</span><span>${c.email ? `<a href="mailto:${esc(c.email)}">${esc(c.email)}</a>` : '—'}</span><span>Placed</span><span>${esc(fmtDate(o.createdAt))}</span></div>` +

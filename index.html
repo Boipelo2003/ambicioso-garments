@@ -294,12 +294,12 @@ var COLS={'tees-all':{t:'The tee side',d:'Heavyweight ring-spun cotton, pre-shru
 function fav(id){var i=FAV.indexOf(id);if(i>-1)FAV.splice(i,1);else FAV.push(id);try{localStorage.setItem('amb-fav',JSON.stringify(FAV))}catch(e){}toast(i>-1?'Removed from wishlist':'Saved to wishlist');rt()}
 var ship='paxi',spd='std',done=0,pay=0;
 function fee(){return spd=='exp'?109:60}
-var DISC={},dcode='';/* add codes here, e.g. DISC={'WELCOME10':0.10} (10% off the subtotal). Client-side only: fine for a demo, validate server-side before going live. */
+var DISC={'VOLUME01':0.10},dcode='';/* add codes here, e.g. DISC={'WELCOME10':0.10} (10% off the subtotal). Client-side only: fine for a demo, validate server-side before going live. */
 function R2(n){return 'R'+(Math.round(n*100)/100).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2})}
 function subt(){var t=0;cart.forEach(function(c){t+=get(c.id).p*c.q});return t}
 function dval(){return dcode&&DISC[dcode]?Math.round(subt()*DISC[dcode]*100)/100:0}
 function tot(){return subt()-dval()+fee()}
-function applyDc(){var c=$('dc').value.trim().toUpperCase(),m=$('dcm');if(!c){dcode='';m.className='dcm';m.textContent='';return sum()}var fin=function(pct){if(pct){DISC[c]=pct;dcode=c;m.className='dcm ok';m.textContent='Code '+c+' applied.'}else{dcode='';m.className='dcm no';m.textContent='That code isn’t valid.'}sum()};if(window.lookupCode){window.lookupCode(c).then(fin,function(){fin(DISC[c]||0)})}else fin(DISC[c]||0)}
+function applyDc(){var c=$('dc').value.trim().toUpperCase(),m=$('dcm');if(!c){dcode='';m.className='dcm';m.textContent='';return sum()}var fin=function(pct){if(pct){DISC[c]=pct;dcode=c;m.className='dcm ok';m.textContent='Code '+c+' applied.'}else{dcode='';m.className='dcm no';m.textContent='That code isn’t valid.'}sum()};if(window.lookupCode){window.lookupCode(c).then(function(pc){fin(pc===null?(DISC[c]||0):pc)},function(){fin(DISC[c]||0)})}else fin(DISC[c]||0)}
 function sum(){var sub=subt(),f=fee(),dv=dval(),t=sub-dv+f,x=spd=='exp';$('cs').innerHTML=cart.map(function(c){var p=get(c.id);return '<div class="sr">'+thumb(p,c.ci)+'<div>'+p.n+'<small>'+p.c[c.ci][0]+' / '+c.z+' × '+c.q+'</small></div><b>'+R2(p.p*c.q)+'</b></div>'}).join('');$('cst').innerHTML='<div class="row"><span>Subtotal</span><span>'+R2(sub)+'</span></div>'+(dv?'<div class="row disc"><span>Discount ('+dcode+')</span><span>−'+R2(dv)+'</span></div>':'')+'<div class="row"><span>Shipping ('+(x?'PAXI Express':'PAXI Standard')+')</span><span>'+R2(f)+'</span></div><div class="row sub"><span>'+(x?'Express':'Standard')+' bag · '+(x?'3–5':'7–9')+' business days</span></div><div class="row t"><span>Total</span><span>'+R2(t)+'</span></div><div class="dfn">Includes '+R2(t*15/115)+' VAT (15%)</div>';$('ce0').style.display=(!cart.length&&!done)?'block':'none';$('ckf').style.display=(cart.length&&!done&&!pay)?'grid':'none';$('pf').style.display=(pay&&cart.length&&!done)?'block':'none';$('ok').style.display=done?'block':'none'}
 function sw(){sum()}
 function cko(){done=0;pay=0;sum()}
@@ -364,7 +364,7 @@ if(cfg&&!/^YOUR_/.test(cfg.apiKey||'')){
     const [{initializeApp},S]=await Promise.all([import(V+'firebase-app.js'),import(V+'firebase-firestore.js')]);
     const db=S.getFirestore(initializeApp(cfg));
     window.saveOrder=o=>S.addDoc(S.collection(db,'orders'),{...o,status:'new',createdAt:S.serverTimestamp()});
-    window.lookupCode=async c=>{const d=await S.getDoc(S.doc(db,'discounts',c));return d.exists()&&d.data().active!==false?(+d.data().percent||0)/100:0};
+    window.lookupCode=async c=>{const d=await S.getDoc(S.doc(db,'discounts',c));if(!d.exists())return null;return d.data().active!==false?(+d.data().percent||0)/100:0};
   }catch(e){console.warn('Firebase not connected',e)}
 }
 </script>
