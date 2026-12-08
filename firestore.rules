@@ -43,6 +43,32 @@ service cloud.firestore {
       allow list, create, update, delete: if isAdmin();
     }
 
+    // Live prices: anyone can read the one price document (the shop needs it), only admins can change it.
+    match /config/prices {
+      allow get: if true;
+      allow create, update: if isAdmin()
+        && request.resource.data.keys().hasOnly(['prices', 'history', 'updatedAt'])
+        && request.resource.data.prices is map
+        && request.resource.data.history is map
+        && request.resource.data.updatedAt == request.time;
+      allow list, delete: if false;
+    }
+
+    // Announcement board: shown on the shop banner, so anyone can read. Only admins can write.
+    match /announcements/{id} {
+      allow read: if true;
+      allow create: if isAdmin() && validAnn() && request.resource.data.createdAt == request.time;
+      allow update: if isAdmin() && validAnn() && request.resource.data.createdAt == resource.data.createdAt;
+      allow delete: if isAdmin();
+    }
+
+    function validAnn() {
+      let d = request.resource.data;
+      return d.keys().hasOnly(['text', 'active', 'createdAt'])
+        && d.text is string && d.text.size() >= 1 && d.text.size() <= 280
+        && d.active is bool;
+    }
+
     // Admin allow-list: you can only check your own entry. Add admins by hand in the Firebase console.
     match /admins/{uid} {
       allow get: if request.auth != null && request.auth.uid == uid;

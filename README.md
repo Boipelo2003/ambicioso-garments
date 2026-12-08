@@ -23,9 +23,15 @@ The shop never claims payment was received. Mark orders **Paid** in the admin on
 5. Google Cloud console > APIs & Services > Credentials > restrict the browser API key to your site's domain (HTTP referrers).
 6. Place a test order on the live site and confirm it appears in `admin.html`.
 
-## Keeping prices in step
-Prices, shipping fees and the built-in code live in `index.html` (`P`, `fee()`, `DISC`), in `admin.html` (`PRICES`, `FEES`, `BUILTIN`)
-and in `firestore.rules` (shipping fee). Change them in all places. The admin flags orders whose totals don't match its catalogue.
+## Prices and announcements (admin)
+- **Products tab > Prices**: change what each tee costs. The shop picks it up straight away, and re-checks the price again when someone places an order.
+  Every change is logged with its time, so older orders are not wrongly flagged "Check" after a price change.
+- **Announcements tab**: write a special or notice, and it shows as a green banner at the top of the shop. Switch it off or delete it when it is over.
+- Both need the updated `firestore.rules` published (step 2 above).
+
+## Still in code
+Starting prices (`P` in `index.html`, `DEFAULT_PRICES` in `admin.html`), shipping fees (`fee()`, `FEES`, and the shipping fee in `firestore.rules`) and the built-in code (`DISC`, `BUILTIN`).
+A brand-new product has to be added to `P` in `index.html` and to `PRODUCTS` / `DEFAULT_PRICES` in `admin.html`; after that its price is editable in the admin.
 
 ## Deploy with GitHub Pages
 Repo > Settings > Pages > Deploy from a branch > `main` / root.

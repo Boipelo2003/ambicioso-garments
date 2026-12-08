@@ -16,6 +16,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 .mq{background:var(--band);color:#fff;overflow:hidden;white-space:nowrap;padding:10px 0;border-bottom:2px solid var(--acc)}
 .mq div{display:inline-block;animation:s 30s linear infinite;font-size:12px;letter-spacing:.18em;font-weight:600}
 .mq span{margin:0 1.6rem}
+#ann{background:#a8d996;color:#0f2209}.an{display:flex;gap:.8rem;align-items:center;justify-content:center;padding:.6rem 5vw;font-size:.88rem;font-weight:600;line-height:1.4;text-align:center;border-bottom:1px solid rgba(0,0,0,.12)}.an b{font-family:Oswald,Impact,sans-serif;text-transform:uppercase;letter-spacing:.12em;font-size:.72rem;background:#0f2209;color:#a8d996;padding:3px 8px;flex:none}.an button{background:none;border:0;color:inherit;font-size:1.3rem;line-height:1;padding:0 .3rem;flex:none;opacity:.7}.an button:hover{opacity:1}
 @keyframes s{to{transform:translateX(-50%)}}
 @media(prefers-reduced-motion:reduce){.mq div{animation:none}html{scroll-behavior:auto}*{transition:none!important}}
 header{position:fixed;top:0;left:0;right:0;z-index:120;background:#000;border-bottom:1px solid #222;padding:calc(.9rem + env(safe-area-inset-top,0px)) 5vw .9rem;display:flex;justify-content:space-between;align-items:center;gap:1rem;flex-wrap:wrap;backdrop-filter:blur(8px)}
@@ -199,7 +200,7 @@ footer{background:var(--band);color:#fff;padding:4rem 5vw 7rem}
 #chk .pay:hover{background:var(--accl)}
 @media(max-width:560px){#chk .f2{grid-template-columns:1fr;gap:0}#chk .dcr{flex-direction:column}#chk .dcr .btn-o{padding:1.1rem}#chk .sum{padding:1.4rem}#chk .opt{padding:1.2rem}#chk .fld input:not([type=radio]):not([type=checkbox]),#chk .fld select{min-height:68px;padding:0 1.2rem;font-size:1rem}}
 </style></head><body>
-<div class="mq" id="mqw"><div id="mq"></div></div><div id="sp0"></div>
+<div id="mqw"><div class="mq"><div id="mq"></div></div><div id="ann" aria-live="polite"></div></div><div id="sp0"></div>
 <header id="hd0">
 <a class="logo d" href="#top">AMBICIOSO.</a>
 <nav aria-label="Main"><ul><li><a href="#new">New arrivals</a></li><li><a href="#tees-all">T-shirts</a></li><li><a href="#tracksuits-all">Tracksuits<small style="font-size:.6rem;opacity:.65;margin-left:.35rem;letter-spacing:.12em">Soon</small></a></li><li><a href="#accessories-all">Accessories<small style="font-size:.6rem;opacity:.65;margin-left:.35rem;letter-spacing:.12em">Soon</small></a></li></ul></nav>
@@ -350,6 +351,15 @@ if($('chk').classList.contains('on'))sum();save()}
 document.addEventListener('keydown',function(e){if(e.key=='Escape')dr(0)});
 function hp(){var h=$('hd0'),m=$('mqw').offsetHeight,c=$('cv').classList.contains('on')||$('chk').classList.contains('on')||$('lgp').classList.contains('on'),hh=h.offsetHeight;h.style.top=(c?0:Math.max(0,m-scrollY))+'px';$('sp0').style.height=hh+'px';document.documentElement.style.setProperty('--hh',hh+'px')}
 addEventListener('scroll',function(){$('up').classList.toggle('on',scrollY>600);hp()});addEventListener('resize',hp);addEventListener('load',hp);if(window.ResizeObserver)new ResizeObserver(hp).observe($('hd0'));
+
+/* ---- Live prices + announcements (filled in from Firestore by the module script at the bottom) ---- */
+window.applyPrices=function(m){var ch=0;if(!m)return 0;P.forEach(function(p){var v=m[p.id];if(typeof v=='number'&&isFinite(v)&&v>0&&v<20000&&v!==p.p){p.p=v;ch=1}});if(ch){rt();draw();if($('chk').classList.contains('on'))sum()}return ch};
+var ANDIS={};try{ANDIS=JSON.parse(sessionStorage.getItem('amb-ann')||'{}')}catch(e){}
+window.showAnn=function(l){var h=(l||[]).filter(function(a){return !ANDIS[a.id]}).slice(0,3).map(function(a){return '<div class="an"><b>News</b><span>'+esc(a.text)+'</span><button type="button" aria-label="Dismiss announcement" onclick="hideAnn(\''+esc(a.id)+'\')">×</button></div>'}).join('');$('ann').innerHTML=h;hp()};
+window.hideAnn=function(id){ANDIS[id]=1;try{sessionStorage.setItem('amb-ann',JSON.stringify(ANDIS))}catch(e){}window.showAnn(window.ANN)};
+/* Re-check prices just before an order is saved, so nobody can order at a price that has since been changed. */
+var place0=place;
+place=function(){if(placing||!window.refreshPrices)return place0();placing=1;$('plb').disabled=true;window.refreshPrices().then(function(ch){placing=0;$('plb').disabled=false;if(ch)return toast('Prices were just updated. Please review your order.');place0()},function(){placing=0;$('plb').disabled=false;place0()})};
 draw();wl();rv();ckinit();
 </script>
 <script src="firebase-config.js"></script>
@@ -362,6 +372,9 @@ if(cfg&&!/^YOUR_/.test(cfg.apiKey||'')){
     const [{initializeApp},S]=await Promise.all([import(V+'firebase-app.js'),import(V+'firebase-firestore.js')]);
     const db=S.getFirestore(initializeApp(cfg));
     window.saveOrder=o=>S.setDoc(S.doc(db,'orders',o.orderNo),{...o,status:'new',createdAt:S.serverTimestamp()});
+    window.refreshPrices=async()=>{const d=await S.getDoc(S.doc(db,'config','prices'));return d.exists()?window.applyPrices(d.data().prices):0};
+    window.refreshPrices().catch(e=>console.warn('Prices not loaded',e));
+    S.getDocs(S.query(S.collection(db,'announcements'),S.orderBy('createdAt','desc'),S.limit(10))).then(s=>{window.ANN=s.docs.map(d=>({id:d.id,...d.data()})).filter(a=>a.active!==false&&a.text);window.showAnn(window.ANN)}).catch(e=>console.warn('Announcements not loaded',e));
     window.lookupCode=async c=>{const d=await S.getDoc(S.doc(db,'discounts',c));if(!d.exists())return null;return d.data().active!==false?(+d.data().percent||0)/100:0};
   }catch(e){console.warn('Firebase not connected',e)}
 }

@@ -96,7 +96,7 @@ td small{display:block;color:var(--mut);font-size:.78rem}
 <section class="login" id="login" hidden>
   <form class="lc" id="lf" autocomplete="on">
     <h1 class="d">Ambicioso<br>Admin</h1>
-    <p class="s">Sign in to manage orders and discount codes.</p>
+    <p class="s">Sign in to manage orders, prices, discount codes and announcements.</p>
     <div class="setup" id="setupNote" hidden>
       <b>Firebase isn’t connected yet.</b> Fill in <code>firebase-config.js</code> with your project settings. Until then you can look around with sample data.
       <div style="margin-top:.8rem"><button type="button" class="btn o sm" id="demoBtn">Preview with sample data</button></div>
@@ -116,6 +116,7 @@ td small{display:block;color:var(--mut);font-size:.78rem}
       <button role="tab" id="tab-orders" aria-selected="true" data-tab="orders">Orders</button>
       <button role="tab" id="tab-prod" aria-selected="false" data-tab="prod">Products</button>
       <button role="tab" id="tab-disc" aria-selected="false" data-tab="disc">Discounts</button>
+      <button role="tab" id="tab-ann" aria-selected="false" data-tab="ann">Announcements</button>
     </nav>
     <div class="who"><a href="index.html" style="color:#fff;opacity:.85;font-size:.8rem;text-decoration:underline">← Back to shop</a><span class="badge" id="demoBadge" hidden>SAMPLE DATA</span><span id="whoEm"></span><button class="btn o sm" id="out" style="color:#fff;border-color:#fff">Sign out</button></div>
   </header>
@@ -135,7 +136,14 @@ td small{display:block;color:var(--mut);font-size:.78rem}
     </section>
 
     <section id="p-prod" hidden>
-      <h2 class="d" style="font-size:2.2rem;margin-bottom:.3rem;color:var(--accd)">Products</h2>
+      <h2 class="d" style="font-size:2.2rem;margin-bottom:.3rem;color:var(--accd)">Prices</h2>
+      <p style="color:var(--mut);font-size:.9rem;margin-bottom:1.4rem">Prices in rand, VAT included. A change shows on the shop straight away. Anyone who already has the shop open is switched to the new price when they place their order.</p>
+      <form id="pf" style="margin-bottom:.8rem"><div class="tw"><table style="min-width:520px">
+        <thead><tr><th>Product</th><th>Current price</th><th style="width:220px">New price (R)</th></tr></thead>
+        <tbody id="prtb"></tbody>
+      </table></div>
+      <div style="display:flex;gap:1rem;align-items:center;flex-wrap:wrap;margin-top:1rem"><button class="btn" id="prs">Save prices</button><span id="prn" style="color:var(--mut);font-size:.82rem"></span></div></form>
+      <h2 class="d" style="font-size:2.2rem;margin:3rem 0 .3rem;color:var(--accd)">Sales by product</h2>
       <p style="color:var(--mut);font-size:.9rem;margin-bottom:1.4rem">What is selling, worked out from your orders (cancelled orders are left out).</p>
       <div class="tw"><table style="min-width:600px">
         <thead><tr><th>Product</th><th>Units sold</th><th>Sales</th><th>Sizes sold</th><th>Last ordered</th></tr></thead>
@@ -156,6 +164,20 @@ td small{display:block;color:var(--mut);font-size:.78rem}
         <thead><tr><th>Code</th><th>Discount</th><th>Note</th><th>Active</th><th></th></tr></thead>
         <tbody id="dtb"></tbody>
       </table><div class="empty" id="demp" hidden>No codes yet.</div></div>
+    </section>
+
+    <section id="p-ann" hidden>
+      <h2 class="d" style="font-size:2.2rem;margin-bottom:.3rem;color:var(--accd)">Announcements</h2>
+      <p style="color:var(--mut);font-size:.9rem;margin-bottom:1.4rem">Post a special, a restock or a delay. Switched-on announcements appear as a green banner at the top of the shop (newest first, up to three). Switch one off when it is over.</p>
+      <form id="af" style="margin-bottom:1.6rem">
+        <label class="l" for="atx">Message</label>
+        <textarea id="atx" rows="3" maxlength="280" required placeholder="Weekend special: free PAXI Standard delivery on all orders until Sunday!"></textarea>
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:1rem;margin-top:.7rem;flex-wrap:wrap"><button class="btn">Post announcement</button><span id="acnt" style="color:var(--mut);font-size:.8rem">0 / 280</span></div>
+      </form>
+      <div class="tw"><table style="min-width:560px">
+        <thead><tr><th>Message</th><th>Posted</th><th>On shop</th><th></th></tr></thead>
+        <tbody id="atb"></tbody>
+      </table><div class="empty" id="aemp" hidden>No announcements yet.</div></div>
     </section>
   </main>
 </div>
@@ -178,7 +200,8 @@ const CONFIGURED = !/^YOUR_/.test(firebaseConfig.apiKey);
 const FB = 'https://www.gstatic.com/firebasejs/10.12.2/';
 
 /* ---------- trusted catalogue (keep in step with the P list in index.html) ---------- */
-const PRICES = {gd: 350, pk: 350, bl: 350};          // product id -> price in rand
+const PRODUCTS = {gd: 'Grey Dream Tee', pk: 'Pink Ambitious Tee', bl: 'Black Ambitious Tee'};   // new products still need adding here and in index.html
+const DEFAULT_PRICES = {gd: 350, pk: 350, bl: 350};  // starting prices (same as the P list in index.html); live prices are set on the Products tab
 const FEES = {std: 60, exp: 109};                     // PAXI Standard / Express
 const BUILTIN = {VOLUME01: 10};                       // codes built into index.html (percent)
 
@@ -220,7 +243,8 @@ function sampleOrders() {
 
 async function initData() {
   if (demo) {
-    let orders = sampleOrders(), codes = [{id: 'VOLUME01', percent: 10, note: 'Volume 01 launch', active: true}], oc = [], dc = [];
+    let orders = sampleOrders(), codes = [{id: 'VOLUME01', percent: 10, note: 'Volume 01 launch', active: true}], oc = [], dc = [], pc = [], ac = [], pdoc = null;
+    let anns = [{id: 'a1', text: 'Volume 01 is live. Free PAXI Standard delivery this weekend!', active: true, createdAt: new Date(Date.now() - 5 * 3600e3)}];
     const em = (l, v) => l.forEach(f => f(v));
     api = {
       user: () => ({email: 'demo@ambicioso.co.za'}),
@@ -229,6 +253,12 @@ async function initData() {
       onCodes: cb => { dc.push(cb); cb(codes); return () => {}; },
       saveCode: async c => { codes = [...codes.filter(x => x.id != c.id), c]; em(dc, codes); },
       delCode: async id => { codes = codes.filter(x => x.id != id); em(dc, codes); },
+      onPrices: cb => { pc.push(cb); cb(pdoc); return () => {}; },
+      savePrices: async (prices, history) => { pdoc = {prices, history, updatedAt: new Date()}; em(pc, pdoc); },
+      onAnn: cb => { ac.push(cb); cb(anns); return () => {}; },
+      addAnn: async text => { anns = [{id: 'a' + Date.now(), text, active: true, createdAt: new Date()}, ...anns]; em(ac, anns); },
+      setAnn: async (id, active) => { anns = anns.map(a => a.id == id ? {...a, active} : a); em(ac, anns); },
+      delAnn: async id => { anns = anns.filter(a => a.id != id); em(ac, anns); },
       signOut: async () => location.reload()
     };
     return;
@@ -246,21 +276,42 @@ async function initData() {
     onCodes: (cb, err) => S.onSnapshot(S.collection(db, 'discounts'), s => cb(s.docs.map(d => ({id: d.id, ...d.data()}))), err),
     saveCode: c => S.setDoc(S.doc(db, 'discounts', c.id), {percent: c.percent, note: c.note || '', active: c.active !== false}),
     delCode: id => S.deleteDoc(S.doc(db, 'discounts', id)),
+    onPrices: (cb, err) => S.onSnapshot(S.doc(db, 'config', 'prices'), s => cb(s.exists() ? s.data() : null), err),
+    savePrices: (prices, history) => S.setDoc(S.doc(db, 'config', 'prices'), {prices, history, updatedAt: S.serverTimestamp()}),
+    onAnn: (cb, err) => S.onSnapshot(S.query(S.collection(db, 'announcements'), S.orderBy('createdAt', 'desc')), s => cb(s.docs.map(d => ({id: d.id, ...d.data()}))), err),
+    addAnn: text => S.addDoc(S.collection(db, 'announcements'), {text, active: true, createdAt: S.serverTimestamp()}),
+    setAnn: (id, active) => S.updateDoc(S.doc(db, 'announcements', id), {active}),
+    delAnn: id => S.deleteDoc(S.doc(db, 'announcements', id)),
     signOut: () => A.signOut(auth)
   };
 }
 
 /* ---------- state + rendering ---------- */
-let orders = [], codes = [], openId = null, unsubs = [];
+let orders = [], codes = [], anns = [], priceDoc = null, openId = null, unsubs = [];
+
+/* Prices an order could legitimately have paid. Every price change is logged with its time, so old orders stay valid after a change.
+   A 15 minute grace covers customers who had the shop open when the price changed. */
+const GRACE = 15 * 60e3;
+function okPrices(id, t) {
+  const h = (priceDoc && priceDoc.history && priceDoc.history[id]) || [];
+  const seq = [...(DEFAULT_PRICES[id] != null ? [{p: DEFAULT_PRICES[id], at: 0}] : []), ...h].sort((a, b) => a.at - b.at);
+  return seq.filter((e, i) => e.at <= t && (!seq[i + 1] || seq[i + 1].at + GRACE > t)).map(e => e.p);
+}
+const curPrice = id => priceDoc && priceDoc.prices && priceDoc.prices[id] != null ? +priceDoc.prices[id] : DEFAULT_PRICES[id];
 
 /* Re-works the order from the trusted catalogue and lists anything that doesn't add up (browser prices can be tampered with). */
 function check(o) {
   const bad = [], near = (x, y) => Math.abs((+x || 0) - (+y || 0)) < 0.011;
   let sub = 0;
+  const t = (toDate(o.createdAt) || new Date()).getTime();
   (o.items || []).forEach(i => {
-    const real = PRICES[i.id];
-    if (real == null) bad.push('Unknown product “' + (i.name || i.id) + '”');
-    else { if (!near(i.price, real)) bad.push((i.name || i.id) + ' price is ' + R(i.price) + ', should be ' + R(real)); sub += real * (+i.qty || 0); }
+    const acc = okPrices(i.id, t);
+    if (!acc.length) bad.push('Unknown product “' + (i.name || i.id) + '”');
+    else {
+      const hit = acc.find(p => near(i.price, p)), real = hit != null ? hit : acc[acc.length - 1];
+      if (hit == null) bad.push((i.name || i.id) + ' price is ' + R(i.price) + ', should be ' + R(real));
+      sub += real * (+i.qty || 0);
+    }
   });
   if (!near(o.subtotal, sub)) bad.push('Subtotal is ' + R(o.subtotal) + ', should be ' + R(sub));
   let disc = 0;
@@ -309,6 +360,25 @@ function renderProducts() {
   const l = Object.values(m).sort((a, b) => b.u - a.u);
   $('ptb').innerHTML = l.map(r => `<tr style="cursor:default"><td><b>${esc(r.n)}</b></td><td>${esc(r.u)}</td><td><b>${esc(R(r.rev))}</b></td><td>${esc(Object.entries(r.sz).map(e => e[0] + '×' + e[1]).join('  '))}</td><td>${esc(fmtDate(r.last))}</td></tr>`).join('');
   $('pemp').hidden = l.length > 0;
+}
+
+function renderPrices() {
+  const focus = document.activeElement && document.activeElement.dataset ? document.activeElement.dataset.pid : null;
+  $('prtb').innerHTML = Object.keys(PRODUCTS).map(id => {
+    const keep = $('pin-' + id) && $('pin-' + id).value;
+    return `<tr style="cursor:default"><td><b>${esc(PRODUCTS[id])}</b></td><td>${esc(R(curPrice(id)))}</td>` +
+      `<td><input id="pin-${esc(id)}" data-pid="${esc(id)}" type="number" min="1" max="19999" step="0.01" inputmode="decimal" value="${esc(keep != null && keep !== '' ? keep : curPrice(id))}" aria-label="New price for ${esc(PRODUCTS[id])}"></td></tr>`;
+  }).join('');
+  if (focus && $('pin-' + focus)) $('pin-' + focus).focus();
+  const u = priceDoc && toDate(priceDoc.updatedAt);
+  $('prn').textContent = u ? 'Last changed ' + fmtDate(u) : 'Using the starting prices. Nothing has been changed yet.';
+}
+
+function renderAnn() {
+  $('atb').innerHTML = anns.map(a => `<tr style="cursor:default"><td style="max-width:460px;white-space:normal;line-height:1.5">${esc(a.text)}</td><td>${esc(fmtDate(a.createdAt))}</td>` +
+    `<td><label class="dtoggle"><input type="checkbox" data-aon="${esc(a.id)}" ${a.active !== false ? 'checked' : ''}> ${a.active !== false ? 'Showing' : 'Hidden'}</label></td>` +
+    `<td style="text-align:right"><button class="btn danger sm" data-adel="${esc(a.id)}">Delete</button></td></tr>`).join('');
+  $('aemp').hidden = anns.length > 0;
 }
 
 function renderOrders() {
@@ -381,7 +451,7 @@ function bindApp() {
   });
   document.querySelectorAll('.tabs button').forEach(b => b.addEventListener('click', () => {
     document.querySelectorAll('.tabs button').forEach(x => x.setAttribute('aria-selected', x === b));
-    $('p-orders').hidden = b.dataset.tab !== 'orders'; $('p-prod').hidden = b.dataset.tab !== 'prod'; $('p-disc').hidden = b.dataset.tab !== 'disc';
+    ['orders', 'prod', 'disc', 'ann'].forEach(k => $('p-' + k).hidden = b.dataset.tab !== k);
   }));
   $('df').addEventListener('submit', async e => {
     e.preventDefault();
@@ -399,6 +469,41 @@ function bindApp() {
     const id = e.target.dataset.del; if (!id) return;
     if (!confirm('Delete code ' + id + '?')) return;
     try { await api.delCode(id); toast('Code deleted'); } catch (err) { toast('Could not delete: ' + (err.code || err.message)); }
+  });
+  $('pf').addEventListener('submit', async e => {
+    e.preventDefault();
+    const prices = {}, history = JSON.parse(JSON.stringify((priceDoc && priceDoc.history) || {})), now = Date.now();
+    let changed = 0;
+    for (const id of Object.keys(PRODUCTS)) {
+      const v = Math.round(+$('pin-' + id).value * 100) / 100;
+      if (!(v >= 1 && v < 20000)) return toast('Enter a price between R1 and R19,999 for ' + PRODUCTS[id]);
+      prices[id] = v;
+      if (v !== curPrice(id) || !(history[id] || []).length && v !== DEFAULT_PRICES[id]) { (history[id] = history[id] || []).push({p: v, at: now}); changed++; }
+    }
+    if (!changed) return toast('No prices changed');
+    if (!confirm('Save the new prices? They go live on the shop straight away.')) return;
+    $('prs').disabled = true;
+    try { await api.savePrices(prices, history); document.querySelectorAll('#prtb input').forEach(i => i.value = ''); renderPrices(); toast('Prices updated'); }
+    catch (err) { toast('Could not save: ' + (err.code || err.message)); }
+    $('prs').disabled = false;
+  });
+  $('atx').addEventListener('input', () => $('acnt').textContent = $('atx').value.length + ' / 280');
+  $('af').addEventListener('submit', async e => {
+    e.preventDefault();
+    const text = $('atx').value.trim();
+    if (!text) return toast('Write a message first');
+    try { await api.addAnn(text); $('af').reset(); $('acnt').textContent = '0 / 280'; toast('Posted. It is live on the shop now.'); }
+    catch (err) { toast('Could not post: ' + (err.code || err.message)); }
+  });
+  $('atb').addEventListener('change', async e => {
+    const id = e.target.dataset.aon; if (!id) return;
+    try { await api.setAnn(id, e.target.checked); toast(e.target.checked ? 'Showing on the shop' : 'Hidden from the shop'); }
+    catch (err) { toast('Could not save: ' + (err.code || err.message)); }
+  });
+  $('atb').addEventListener('click', async e => {
+    const id = e.target.dataset.adel; if (!id) return;
+    if (!confirm('Delete this announcement?')) return;
+    try { await api.delAnn(id); toast('Deleted'); } catch (err) { toast('Could not delete: ' + (err.code || err.message)); }
   });
   $('csv').addEventListener('click', () => {
     const cell = v => { v = String(v == null ? '' : v); if (/^[=+\-@\t\r]/.test(v)) v = "'" + v; return '"' + v.replace(/"/g, '""') + '"'; };
@@ -419,6 +524,8 @@ function startApp() {
   const err = e => toast('Can’t read data: ' + (e.code || e.message));
   unsubs.push(api.onOrders(l => { orders = l; renderOrders(); }, err));
   unsubs.push(api.onCodes(l => { codes = l; renderCodes(); }, err));
+  unsubs.push(api.onPrices(d => { priceDoc = d; renderPrices(); renderOrders(); }, err));
+  unsubs.push(api.onAnn(l => { anns = l; renderAnn(); }, err));
 }
 
 /* ---------- boot ---------- */
